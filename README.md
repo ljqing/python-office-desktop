@@ -182,8 +182,13 @@ pip install pyzbar           # 二维码解析备用方案
 python-office-desktop/
 ├── main.py                  # 入口
 ├── requirements.txt         # 依赖
-├── build.spec               # PyInstaller 配置
+├── build.spec               # PyInstaller 跨平台配置
 ├── build.bat / run.bat      # 一键打包 / 运行
+├── .github/workflows/
+│   └── release.yml          # 打 tag 自动构建三平台安装包并发布
+├── scripts/
+│   └── build_release.py     # 将构建产物打包为平台分发包
+├── assets/                  # 应用图标（png / ico / icns）
 └── app/
     ├── core/
     │   ├── schema.py        # 参数与技能数据模型
