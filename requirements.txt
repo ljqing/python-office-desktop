@@ -1,0 +1,32 @@
+# python-office-desktop 运行依赖
+# 桌面 GUI
+PySide6>=6.6
+
+# PDF 处理 (PyMuPDF)
+PyMuPDF>=1.23
+
+# Excel 处理
+openpyxl>=3.1
+
+# Word 处理
+python-docx>=1.1
+
+# 图像处理
+Pillow>=10.0
+qrcode>=7.4
+opencv-python-headless>=4.8
+wordcloud>=1.9
+jieba>=0.42
+
+# 假数据
+Faker>=24.0
+
+# 网络请求 (翻译 / 天气 / 下载 / IP / 测速)
+requests>=2.31
+
+# 视频 / 音频 (可选，缺失时相关功能会给出友好提示)
+moviepy>=1.0.3
+pyttsx3>=2.90
+
+# 打包
+PyInstaller>=6.0
