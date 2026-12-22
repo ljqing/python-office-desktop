@@ -6,7 +6,7 @@ from pathlib import Path
 
 from openpyxl import load_workbook
 
-from ._helpers import ensure_dir, out_path
+from ._helpers import ensure_dir, out_path, out_file
 
 
 def _cell(v):
@@ -16,8 +16,7 @@ def _cell(v):
 
 
 def excel2markdown(input_file, output_file="", sheet_name=""):
-    if not output_file:
-        output_file = str(Path(input_file).with_suffix(".md"))
+    output_file = out_file(output_file, Path(input_file).stem + ".md", ".md")
     wb = load_workbook(input_file, read_only=True, data_only=True)
     ws = wb[sheet_name] if sheet_name and sheet_name in wb.sheetnames else wb.active
     rows = list(ws.iter_rows(values_only=True))

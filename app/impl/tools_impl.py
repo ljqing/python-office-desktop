@@ -9,7 +9,7 @@ import socket
 import string
 from pathlib import Path
 
-from ._helpers import ensure_dir
+from ._helpers import ensure_dir, desktop_dir, out_file
 
 
 def transtools(content, to_lang="en", from_lang="auto"):
@@ -47,8 +47,9 @@ def transtools(content, to_lang="en", from_lang="auto"):
     raise RuntimeError(f"翻译失败（请检查网络）: {'; '.join(errors)}")
 
 
-def qrcodetools(url, output="./qrcode_img.png"):
+def qrcodetools(url, output=""):
     import qrcode
+    output = out_file(output, "qrcode_img.png", ".png")
     ensure_dir(output)
     qr = qrcode.QRCode(version=None, error_correction=qrcode.constants.ERROR_CORRECT_M,
                        box_size=10, border=4)
@@ -108,7 +109,7 @@ def create_article(theme, line_num=50):
     lines = [f"# {theme}", ""]
     for _ in range(int(line_num)):
         lines.append(fake.paragraph(nb_sentences=random.randint(2, 5)))
-    out = str(Path.cwd() / f"{theme[:10]}_article.md")
+    out = out_file("", f"{theme[:10]}_article.md", ".md")
     ensure_dir(out)
     with open(out, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
@@ -116,7 +117,8 @@ def create_article(theme, line_num=50):
     return out
 
 
-def pwd4wifi(len_pwd=8, count=20, output_file="./wifi_passwords.txt"):
+def pwd4wifi(len_pwd=8, count=20, output_file=""):
+    output_file = out_file(output_file, "wifi_passwords.txt", ".txt")
     chars = string.ascii_letters + string.digits
     lines = ["".join(secrets.choice(chars) for _ in range(int(len_pwd)))
              for _ in range(int(count))]

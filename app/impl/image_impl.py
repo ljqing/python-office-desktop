@@ -8,7 +8,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from ._helpers import ensure_dir, find_cjk_font, human_size
+from ._helpers import ensure_dir, find_cjk_font, human_size, desktop_dir, out_dir, out_file, ensure_suffix
 
 
 def _font(size, path=""):
@@ -21,7 +21,8 @@ def _font(size, path=""):
     return ImageFont.load_default()
 
 
-def compress_image(input_file, output_file="./compress_img.jpg", quality=80):
+def compress_image(input_file, output_file="", quality=80):
+    output_file = out_file(output_file, f"{Path(input_file).stem}_compressed.jpg", ".jpg")
     ensure_dir(output_file)
     img = Image.open(input_file)
     if img.mode in ("RGBA", "P", "LA"):
@@ -33,7 +34,8 @@ def compress_image(input_file, output_file="./compress_img.jpg", quality=80):
     return output_file
 
 
-def image2gif(input_dir, output_file="./image2gif.gif", duration=500):
+def image2gif(input_dir, output_file="", duration=500):
+    output_file = out_file(output_file, "image2gif.gif", ".gif")
     ensure_dir(output_file)
     exts = ("*.png", "*.jpg", "*.jpeg", "*.bmp", "*.gif")
     files = []
@@ -53,7 +55,7 @@ def image2gif(input_dir, output_file="./image2gif.gif", duration=500):
     return output_file
 
 
-def add_watermark(file, mark, output_path="./", color="#eaeaea", size=30,
+def add_watermark(file, mark, output_path="", color="#eaeaea", size=30,
                   opacity=0.35, space=200, angle=30):
     img = Image.open(file).convert("RGBA")
     w, h = img.size
@@ -70,15 +72,11 @@ def add_watermark(file, mark, output_path="./", color="#eaeaea", size=30,
             draw.text((x, y), str(mark), font=font, fill=(r, g, b, alpha))
     rotated = watermark.rotate(int(angle), expand=False)
     out = Image.alpha_composite(img, rotated).convert("RGB")
-    if output_path.endswith(("/", "\\")) or os.path.isdir(output_path):
-        os.makedirs(output_path, exist_ok=True)
-        out_file = os.path.join(output_path, Path(file).stem + "_wm.png")
-    else:
-        ensure_dir(output_path)
-        out_file = output_path
-    out.save(out_file)
-    print(f"已添加水印 -> {out_file}")
-    return out_file
+    out_path = out_file(output_path, Path(file).stem + "_wm.png", ".png")
+    ensure_dir(out_path)
+    out.save(out_path)
+    print(f"已添加水印 -> {out_path}")
+    return out_path
 
 
 def _hex_rgb(color):
@@ -109,29 +107,35 @@ def img2Cartoon(path, client_api="", client_secret=""):
     if "error_code" in resp:
         raise RuntimeError(f"百度 API 错误: {resp.get('error_msg')}")
     import base64 as b64
-    out = str(Path(path).with_name(Path(path).stem + "_cartoon.png"))
+    out = out_file("", Path(path).stem + "_cartoon.png", ".png")
+    ensure_dir(out)
     with open(out, "wb") as f:
         f.write(b64.b64decode(resp["image"]))
     print(f"卡通化完成 -> {out}")
     return out
 
 
-def down4img(url, output_path=".", output_name="down4img", type="jpg"):
+def down4img(url, output_path="", output_name="down4img", type="jpg"):
     import requests
-    os.makedirs(output_path, exist_ok=True)
+    outdir = out_dir(output_path)
+    os.makedirs(outdir, exist_ok=True)
     resp = requests.get(url, timeout=30, headers={"User-Agent": "Mozilla/5.0"})
     resp.raise_for_status()
-    ext = type.lstrip(".")
-    out = os.path.join(output_path, f"{output_name}.{ext}")
+    ext = str(type or "jpg").lstrip(".")
+    name = str(output_name or "down4img")
+    if not Path(name).suffix:
+        name = f"{name}.{ext}"
+    out = os.path.join(outdir, name)
     with open(out, "wb") as f:
         f.write(resp.content)
     print(f"已下载 {human_size(len(resp.content))} -> {out}")
     return out
 
 
-def txt2wordcloud(filename, color="white", result_file="your_wordcloud.png"):
+def txt2wordcloud(filename, color="white", result_file=""):
     import jieba
     from wordcloud import WordCloud
+    result_file = out_file(result_file, "wordcloud.png", ".png")
     with open(filename, "r", encoding="utf-8", errors="ignore") as f:
         text = f.read()
     words = " ".join(jieba.cut(text))
@@ -145,8 +149,12 @@ def txt2wordcloud(filename, color="white", result_file="your_wordcloud.png"):
     return result_file
 
 
-def pencil4img(input_img, output_path="./", output_name="pencil4img.jpg"):
+def pencil4img(input_img, output_path="", output_name="pencil4img.jpg"):
     import numpy as np
+    out_name = str(output_name or "pencil4img.jpg")
+    if not Path(out_name).suffix:
+        out_name += ".jpg"
+    op = out_file(output_path, out_name, ".jpg")
     img = Image.open(input_img).convert("L")
     arr = np.asarray(img, dtype="float32") / 255.0
     inverted = 1.0 - arr
@@ -156,15 +164,10 @@ def pencil4img(input_img, output_path="./", output_name="pencil4img.jpg"):
         result = arr / (1.0 - blurred + 1e-6)
     result = (np.clip(result, 0, 1) * 255).astype("uint8")
     out_img = Image.fromarray(result)
-    if os.path.isdir(output_path) or output_path.endswith(("/", "\\")):
-        os.makedirs(output_path, exist_ok=True)
-        out = os.path.join(output_path, output_name)
-    else:
-        ensure_dir(output_path)
-        out = output_path
-    out_img.save(out)
-    print(f"铅笔画已生成 -> {out}")
-    return out
+    ensure_dir(op)
+    out_img.save(op)
+    print(f"铅笔画已生成 -> {op}")
+    return op
 
 
 def decode_qrcode(qrcode_path):
@@ -191,9 +194,10 @@ def decode_qrcode(qrcode_path):
         raise RuntimeError("未能识别二维码，请安装 opencv-python 或 pyzbar")
 
 
-def del_watermark(input_image, output_image="./del_water_mark.jpg"):
+def del_watermark(input_image, output_image=""):
     """基于颜色范围的近似去水印：将浅灰/近白水印像素替换为邻域中值。"""
     import numpy as np
+    output_image = out_file(output_image, Path(input_image).stem + "_del_watermark.jpg", ".jpg")
     from PIL import ImageFilter
     img = Image.open(input_image).convert("RGB")
     arr = np.asarray(img).astype("int16")

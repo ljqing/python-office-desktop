@@ -5,7 +5,7 @@
 """
 from __future__ import annotations
 
-from ._helpers import out_path
+from ._helpers import out_path, out_dir, ensure_suffix
 
 
 def _robot():
@@ -45,9 +45,11 @@ def group_send():
     print("群发已完成")
 
 
-def receive_message(who="文件传输助手", txt="userMessage.txt", output_path="./"):
-    _robot().chat.receive_message(who=who, txt=txt, output_path=output_path)
-    out = str(__import__("pathlib").Path(output_path) / txt)
+def receive_message(who="文件传输助手", txt="userMessage.txt", output_path=""):
+    outdir = out_dir(output_path)
+    txt = ensure_suffix(str(txt or "userMessage.txt"), ".txt")
+    _robot().chat.receive_message(who=who, txt=txt, output_path=outdir)
+    out = str(__import__("pathlib").Path(outdir) / txt)
     print(f"消息已保存到 {out}")
     return out
 

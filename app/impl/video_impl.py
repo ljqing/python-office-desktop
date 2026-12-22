@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from ._helpers import ensure_dir, out_path
+from ._helpers import ensure_dir, out_path, desktop_dir, out_dir, out_file, ensure_suffix
 
 
 def _moviepy():
@@ -21,13 +21,13 @@ def _moviepy():
                     concatenate_videoclips=concatenate_videoclips, modern=False)
 
 
-def video2mp3(path, mp3_name="", output_path="./"):
+def video2mp3(path, mp3_name="", output_path=""):
     mp = _moviepy()
-    os.makedirs(output_path, exist_ok=True)
+    outdir = out_dir(output_path)
+    os.makedirs(outdir, exist_ok=True)
     name = mp3_name or (Path(path).stem + ".mp3")
-    if not name.endswith(".mp3"):
-        name += ".mp3"
-    out = os.path.join(output_path, name)
+    name = ensure_suffix(name, ".mp3")
+    out = os.path.join(outdir, name)
     clip = mp["VideoFileClip"](path)
     clip.audio.write_audiofile(out)
     clip.close()
@@ -84,11 +84,12 @@ def audio2txt(audio_path, appid, secret_id, secret_key):
     return text
 
 
-def mark2video(video_path, output_path="./", output_name="mark2video.mp4",
+def mark2video(video_path, output_path="", output_name="mark2video.mp4",
                mark_str="www.python-office.com", font_size=28, font_color="white"):
     mp = _moviepy()
-    os.makedirs(output_path, exist_ok=True)
-    out = os.path.join(output_path, output_name)
+    outdir = out_dir(output_path)
+    os.makedirs(outdir, exist_ok=True)
+    out = os.path.join(outdir, ensure_suffix(str(output_name or "mark2video.mp4"), ".mp4"))
     clip = mp["VideoFileClip"](video_path)
     try:
         txt = mp["TextClip"](txt=str(mark_str), fontsize=int(font_size),
@@ -110,8 +111,9 @@ def mark2video(video_path, output_path="./", output_name="mark2video.mp4",
     return out
 
 
-def txt2mp3(content="", file="", mp3="./speech.mp3", speak=False):
+def txt2mp3(content="", file="", mp3="", speak=False):
     import pyttsx3
+    mp3 = out_file(mp3, "speech.mp3", ".mp3")
     text = content or ""
     if file and os.path.isfile(file):
         text = open(file, "r", encoding="utf-8", errors="ignore").read()
@@ -129,8 +131,9 @@ def txt2mp3(content="", file="", mp3="./speech.mp3", speak=False):
 
 
 def video_edit(operation="cut_video", input_video="", input_video2="", audio_file="",
-               start=0.0, end=10.0, output_file="./edited.mp4"):
+               start=0.0, end=10.0, output_file=""):
     mp = _moviepy()
+    output_file = out_file(output_file, "edited.mp4", ".mp4")
     ensure_dir(output_file)
     if operation == "cut_video":
         clip = mp["VideoFileClip"](input_video).subclipped(float(start), float(end)) \

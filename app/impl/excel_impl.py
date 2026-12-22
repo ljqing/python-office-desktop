@@ -10,7 +10,7 @@ from pathlib import Path
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font
 
-from ._helpers import ensure_dir
+from ._helpers import ensure_dir, desktop_dir, out_file, out_dir, ensure_suffix
 
 
 def _columns_list(columns):
@@ -19,10 +19,11 @@ def _columns_list(columns):
     return [c.strip() for c in str(columns).replace("，", ",").split(",") if c.strip()]
 
 
-def fake2excel(columns="name,phone,address", rows=10, path="./fake2excel.xlsx",
+def fake2excel(columns="name,phone,address", rows=10, path="",
                language="zh_CN"):
     from faker import Faker
     fake = Faker(language)
+    path = out_file(path, "fake2excel.xlsx", ".xlsx")
     cols = _columns_list(columns)
     wb = Workbook()
     ws = wb.active
@@ -55,7 +56,8 @@ def fake2excel(columns="name,phone,address", rows=10, path="./fake2excel.xlsx",
     return path
 
 
-def merge2excel(dir_path, output_file="merge2excel.xlsx"):
+def merge2excel(dir_path, output_file=""):
+    output_file = out_file(output_file, "merge2excel.xlsx", ".xlsx")
     wb = Workbook()
     wb.remove(wb.active)
     files = sorted(Path(dir_path).glob("*.xls*"))
@@ -73,8 +75,9 @@ def merge2excel(dir_path, output_file="merge2excel.xlsx"):
     return output_file
 
 
-def sheet2excel(file_path, output_path="./"):
-    os.makedirs(output_path, exist_ok=True)
+def sheet2excel(file_path, output_path=""):
+    outdir = out_dir(output_path)
+    os.makedirs(outdir, exist_ok=True)
     wb = load_workbook(file_path, data_only=True)
     results = []
     for ws in wb.worksheets:
@@ -83,11 +86,11 @@ def sheet2excel(file_path, output_path="./"):
         nws.title = ws.title[:31]
         for row in ws.iter_rows(values_only=True):
             nws.append(row)
-        out = os.path.join(output_path, f"{Path(file_path).stem}_{ws.title[:20]}.xlsx")
+        out = os.path.join(outdir, f"{Path(file_path).stem}_{ws.title[:20]}.xlsx")
         nwb.save(out)
         results.append(out)
     wb.close()
-    print(f"已拆分为 {len(results)} 个文件 -> {output_path}")
+    print(f"已拆分为 {len(results)} 个文件 -> {outdir}")
     return results
 
 
@@ -103,7 +106,8 @@ def merge2sheet(dir_path, output_sheet_name="Sheet1", output_excel_name="merge2s
                 ws.append(row)
                 count += 1
         src.close()
-    out = str(Path(dir_path) / f"{output_excel_name}.xlsx")
+    out = out_file("", str(output_excel_name or "merge2sheet"), ".xlsx")
+    ensure_dir(out)
     wb.save(out)
     print(f"已合并 {count} 行到单 Sheet -> {out}")
     return out
@@ -139,8 +143,8 @@ def split_excel_by_column(filepath, column=0, worksheet_name=""):
     for row in data:
         key = str(row[column]) if column < len(row) else ""
         groups.setdefault(key, []).append(row)
-    outdir = Path(filepath).parent / f"{Path(filepath).stem}_split"
-    outdir.mkdir(exist_ok=True)
+    outdir = Path(desktop_dir()) / f"{Path(filepath).stem}_split"
+    outdir.mkdir(parents=True, exist_ok=True)
     results = []
     for key, group in groups.items():
         nwb = Workbook()
@@ -157,8 +161,10 @@ def split_excel_by_column(filepath, column=0, worksheet_name=""):
     return results
 
 
-def excel2pdf(excel_path, pdf_path, sheet_id=0):
+def excel2pdf(excel_path, pdf_path="", sheet_id=0):
     import fitz
+    pdf_path = out_file(pdf_path, Path(excel_path).stem + ".pdf", ".pdf")
+    ensure_dir(pdf_path)
     wb = load_workbook(excel_path, data_only=True)
     ws = wb.worksheets[int(sheet_id)]
     rows = list(ws.iter_rows(values_only=True))
@@ -187,8 +193,8 @@ def excel2pdf(excel_path, pdf_path, sheet_id=0):
 
 
 def excel2csv(input_file, output_file=""):
-    if not output_file:
-        output_file = str(Path(input_file).with_suffix(".csv"))
+    output_file = out_file(output_file, Path(input_file).stem + ".csv", ".csv")
+    ensure_dir(output_file)
     wb = load_workbook(input_file, read_only=True, data_only=True)
     ws = wb.active
     with open(output_file, "w", newline="", encoding="utf-8-sig") as f:
@@ -201,8 +207,8 @@ def excel2csv(input_file, output_file=""):
 
 
 def excel2json(input_file, output_file=""):
-    if not output_file:
-        output_file = str(Path(input_file).with_suffix(".json"))
+    output_file = out_file(output_file, Path(input_file).stem + ".json", ".json")
+    ensure_dir(output_file)
     wb = load_workbook(input_file, read_only=True, data_only=True)
     ws = wb.active
     rows = list(ws.iter_rows(values_only=True))
@@ -250,8 +256,8 @@ def excel_column_stats(input_file, column="0"):
 
 
 def excel_dedupe(input_file, output_file=""):
-    if not output_file:
-        output_file = str(Path(input_file).with_name(Path(input_file).stem + "_dedup.xlsx"))
+    output_file = out_file(output_file, Path(input_file).stem + "_dedup.xlsx", ".xlsx")
+    ensure_dir(output_file)
     wb = load_workbook(input_file, data_only=True)
     ws = wb.active
     seen = set()

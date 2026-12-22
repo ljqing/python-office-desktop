@@ -6,14 +6,15 @@ import os
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from ._helpers import ensure_dir
+from ._helpers import ensure_dir, out_file
 
 
 def _image_exts():
     return (".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff")
 
 
-def screen_unmarked_image(image_dir, label_dir, output_file="./unmarked.txt"):
+def screen_unmarked_image(image_dir, label_dir, output_file=""):
+    output_file = out_file(output_file, "unmarked.txt", ".txt")
     images = [f for f in Path(image_dir).rglob("*") if f.suffix.lower() in _image_exts()]
     unmarked = []
     for img in images:
@@ -48,7 +49,8 @@ def change_label_in_xml(xml_dir, old_label, new_label):
     print(f"共修改 {changed} 个 XML 文件")
 
 
-def screen_without_label_json_file(image_dir, label_dir, output_file="./unlabeled.txt"):
+def screen_without_label_json_file(image_dir, label_dir, output_file=""):
+    output_file = out_file(output_file, "unlabeled.txt", ".txt")
     images = [f for f in Path(image_dir).rglob("*") if f.suffix.lower() in _image_exts()]
     unlabeled = []
     for img in images:

@@ -8,7 +8,7 @@ from pathlib import Path
 
 from openpyxl import Workbook, load_workbook
 
-from ._helpers import ensure_dir, out_path
+from ._helpers import ensure_dir, out_path, desktop_dir, out_dir, out_file
 
 
 def _iter(path, suffix=""):
@@ -68,7 +68,8 @@ def file_name_add_postfix(file_path, postfix_content):
         print(f"重命名: {item.name} -> {new}")
 
 
-def output_file_list_to_excel(dir_path, output_file="./file_list.xlsx"):
+def output_file_list_to_excel(dir_path, output_file=""):
+    output_file = out_file(output_file, "file_list.xlsx", ".xlsx")
     wb = Workbook()
     ws = wb.active
     ws.append(["序号", "文件名", "类型", "大小(字节)", "路径"])
@@ -81,8 +82,8 @@ def output_file_list_to_excel(dir_path, output_file="./file_list.xlsx"):
     return output_file
 
 
-def add_line_by_type(file_path, insert_text="", file_type=".py", output_path="./add_line"):
-    outdir = Path(output_path)
+def add_line_by_type(file_path, insert_text="", file_type=".py", output_path=""):
+    outdir = Path(out_dir(output_path))
     outdir.mkdir(parents=True, exist_ok=True)
     files = [f for f in Path(file_path).rglob("*") if f.is_file() and f.name.endswith(file_type)]
     lines = insert_text.splitlines() if insert_text else []
@@ -106,7 +107,8 @@ def search_specify_type_file(file_path, file_type):
 
 def group_by_name(path, output_path="", del_old_file=False):
     src = Path(path)
-    out = Path(output_path) if output_path else src / "grouped"
+    s = str(output_path or "").strip()
+    out = Path(out_dir(s)) if s and s not in (".", "./", ".\\") else Path(desktop_dir()) / f"grouped_{src.name}"
     out.mkdir(parents=True, exist_ok=True)
     groups = {}
     for f in src.iterdir():

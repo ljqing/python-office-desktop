@@ -10,7 +10,7 @@ try:
 except ImportError:
     import fitz  # PyMuPDF 1.x
 
-from ._helpers import out_path, ensure_dir, find_cjk_font
+from ._helpers import out_path, ensure_dir, find_cjk_font, desktop_dir, ensure_suffix
 
 
 def _new_doc_from(input_file):
@@ -324,7 +324,18 @@ def pdf2imgs(input_file, output_file="", merge=False):
         print(f"已合并 {len(imgs)} 页为长图 -> {out}")
         return out
     else:
-        outdir = output_file if output_file and Path(output_file).is_dir() else str(Path(input_file).parent / f"{Path(input_file).stem}_imgs")
+        s = str(output_file or "").strip()
+        if s and s not in (".", "./", ".\\"):
+            p = Path(s)
+            if p.is_dir() or s.endswith(("/", "\\")):
+                outdir = str(p)
+            elif p.suffix.lower() in (".png", ".jpg", ".jpeg"):
+                base_dir = p.parent if str(p.parent) else Path(desktop_dir())
+                outdir = str(base_dir / f"{Path(input_file).stem}_imgs")
+            else:
+                outdir = str(p)
+        else:
+            outdir = str(Path(desktop_dir()) / f"{Path(input_file).stem}_imgs")
         os.makedirs(outdir, exist_ok=True)
         pdf = fitz.open(input_file)
         results = []
@@ -398,16 +409,26 @@ def split4pdf(input_file, output_file="", from_page=-1, to_page=-1):
     return out
 
 
-def merge2pdf(input_file_list, output_file="merged.pdf"):
-    ensure_dir(output_file)
+def merge2pdf(input_file_list, output_file=""):
+    s = str(output_file or "").strip()
+    if not s or s in (".", "./", ".\\"):
+        out = str(Path(desktop_dir()) / "merged.pdf")
+    else:
+        p = Path(s)
+        if p.is_dir() or s.endswith(("/", "\\")):
+            out = str(p / "merged.pdf")
+        else:
+            out = str(p)
+    out = ensure_suffix(out, ".pdf")
+    ensure_dir(out)
     merged = fitz.open()
     for f in input_file_list:
         with fitz.open(f) as doc:
             merged.insert_pdf(doc)
-    merged.save(output_file)
+    merged.save(out)
     merged.close()
-    print(f"已合并 {len(input_file_list)} 个 PDF -> {output_file}")
-    return output_file
+    print(f"已合并 {len(input_file_list)} 个 PDF -> {out}")
+    return out
 
 
 def del4pdf(input_file, page_nums, output_file=""):

@@ -7,10 +7,10 @@ from pathlib import Path
 
 from openpyxl import Workbook
 
-from ._helpers import ensure_dir
+from ._helpers import ensure_dir, desktop_dir, out_dir, ensure_suffix
 
 
-def VatInvoiceOCR2Excel(input_path, output_path="./", output_excel="VatInvoiceOCR2Excel.xlsx",
+def VatInvoiceOCR2Excel(input_path, output_path="", output_excel="VatInvoiceOCR2Excel.xlsx",
                         id="", key="", file_name=False, trans=False):
     """调用百度 OCR 增值税发票识别，结果导出 Excel。"""
     import base64
@@ -38,6 +38,7 @@ def VatInvoiceOCR2Excel(input_path, output_path="./", output_excel="VatInvoiceOC
     if not images:
         raise ValueError("没有找到发票图片")
 
+    output_path = out_dir(output_path)
     os.makedirs(output_path, exist_ok=True)
     wb = Workbook()
     wb.remove(wb.active)
@@ -57,7 +58,7 @@ def VatInvoiceOCR2Excel(input_path, output_path="./", output_excel="VatInvoiceOC
             value = obj.get("word", "") if isinstance(obj, dict) else str(obj)
             sheet.append([field, value])
             total += 1
-    out = os.path.join(output_path, output_excel)
+    out = os.path.join(output_path, ensure_suffix(str(output_excel), ".xlsx"))
     wb.save(out)
     print(f"已识别 {len(images)} 张发票，{total} 个字段 -> {out}")
     return out

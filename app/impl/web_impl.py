@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 from urllib.parse import urlparse
 
-from ._helpers import find_cjk_font, ensure_dir
+from ._helpers import find_cjk_font, ensure_dir, desktop_dir, out_dir
 
 
 def _extract_text(html: str) -> str:
@@ -22,8 +22,9 @@ def _extract_text(html: str) -> str:
     return "\n".join(ln for ln in lines if ln)
 
 
-def url2ebook(url, tile, output_path="./"):
+def url2ebook(url, tile, output_path=""):
     import requests
+    output_path = out_dir(output_path)
     os.makedirs(output_path, exist_ok=True)
     try:
         resp = requests.get(url, timeout=30, headers={"User-Agent": "Mozilla/5.0"})

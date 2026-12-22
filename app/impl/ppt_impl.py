@@ -6,7 +6,7 @@ import os
 import sys
 from pathlib import Path
 
-from ._helpers import ensure_dir, out_path
+from ._helpers import ensure_dir, out_path, desktop_dir, out_dir, ensure_suffix
 
 
 def _win_ppt_convert(src, dst, fmt=32):
@@ -24,17 +24,19 @@ def _win_ppt_convert(src, dst, fmt=32):
         ppt.Quit()
 
 
-def ppt2pdf(path, output_path="./"):
-    os.makedirs(output_path, exist_ok=True)
-    out = os.path.join(output_path, Path(path).stem + ".pdf")
+def ppt2pdf(path, output_path=""):
+    outdir = out_dir(output_path)
+    os.makedirs(outdir, exist_ok=True)
+    out = ensure_suffix(os.path.join(outdir, Path(path).stem + ".pdf"), ".pdf")
     _win_ppt_convert(path, out, 32)
     print(f"已转换 -> {out}")
     return out
 
 
-def ppt2img(input_path, output_path="./", merge=False):
+def ppt2img(input_path, output_path="", merge=False):
     """通过 COM 将 PPT 导出为图片。"""
     import win32com.client as win32
+    output_path = out_dir(output_path)
     os.makedirs(output_path, exist_ok=True)
     ppt = win32.Dispatch("PowerPoint.Application")
     ppt.Visible = True
@@ -65,9 +67,10 @@ def ppt2img(input_path, output_path="./", merge=False):
     return results
 
 
-def merge4ppt(input_path, output_path="./", output_name="merge4ppt.pptx"):
+def merge4ppt(input_path, output_path="", output_name="merge4ppt.pptx"):
     from pptx import Presentation
-    os.makedirs(output_path, exist_ok=True)
+    outdir = out_dir(output_path)
+    os.makedirs(outdir, exist_ok=True)
     files = sorted(Path(input_path).glob("*.pptx"))
     merged = Presentation()
     for f in files:
@@ -78,7 +81,7 @@ def merge4ppt(input_path, output_path="./", output_name="merge4ppt.pptx"):
             for shape in slide.shapes:
                 el = shape.element
                 new_slide.shapes._spTree.insert_element_before(el, "p:extLst")
-    out = os.path.join(output_path, output_name if output_name.endswith(".pptx") else output_name + ".pptx")
+    out = os.path.join(outdir, ensure_suffix(str(output_name), ".pptx"))
     merged.save(out)
     print(f"已合并 {len(files)} 个 PPT -> {out}")
     return out
