@@ -8,6 +8,7 @@ venv/
 # PyInstaller 打包产物（exe 与旧版备份不入库）
 build/
 dist/
+release-assets/
 
 # 构建日志与临时测试文件
 build_log.txt

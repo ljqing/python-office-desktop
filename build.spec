@@ -1,5 +1,6 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""PyInstaller 打包配置：把应用打包成单目录桌面程序。"""
+"""PyInstaller 打包配置：Windows/Linux 生成单目录程序，macOS 生成 .app 应用包。"""
+import sys
 from PyInstaller.utils.hooks import collect_submodules
 
 block_cipher = None
@@ -44,6 +45,14 @@ a = Analysis(
 
 pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
 
+# 按平台选择图标格式
+if sys.platform == "win32":
+    app_icon = "assets/icon.ico"
+elif sys.platform == "darwin":
+    app_icon = "assets/icon.icns"
+else:
+    app_icon = None
+
 exe = EXE(
     pyz,
     a.scripts,
@@ -60,7 +69,7 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon="assets/icon.ico",
+    icon=app_icon,
 )
 
 coll = COLLECT(
@@ -73,3 +82,14 @@ coll = COLLECT(
     upx_exclude=[],
     name="python-office-desktop",
 )
+
+# macOS 额外生成 .app 应用包
+if sys.platform == "darwin":
+    from PyInstaller.building.osx import BUNDLE
+    app = BUNDLE(
+        coll,
+        name="python-office-desktop.app",
+        icon=app_icon,
+        bundle_identifier="com.ljqing.python-office-desktop",
+        info_plist={"NSHighResolutionCapable": "True"},
+    )

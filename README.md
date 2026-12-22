@@ -29,6 +29,21 @@
 
 ---
 
+## 📦 下载与安装
+
+各平台安装包与源代码在 [Releases](https://github.com/ljqing/python-office-desktop/releases) 页面下载，仓库本身不存放编译产物：
+
+| 平台 | Release 资产 | 使用方法 |
+|------|-------------|----------|
+| Windows 10/11 (x64) | `python-office-desktop-v*-win64.zip` | 解压后双击 `python-office-desktop.exe`，免安装 Python |
+| macOS (Apple Silicon) | `python-office-desktop-v*-macos-arm64.tar.gz` | 解压后把 `.app` 拖入「应用程序」；首次打开需在「系统设置 → 隐私与安全性」放行 |
+| Linux (x64) | `python-office-desktop-v*-linux-x64.tar.gz` | 解压后运行 `./python-office-desktop/python-office-desktop`（需 Qt 运行库） |
+| 源代码 | `python-office-desktop-v*-source.zip` / `.tar.gz` | 解压后按下方「源码运行」或「打包成 exe」操作 |
+
+> 多平台构建由 `.github/workflows/release.yml` 自动完成：推送 `v*` 标签后，GitHub Actions 会在 Windows / macOS / Linux 三个环境分别构建并上传到同一 Release。
+
+---
+
 ## 🚀 运行
 
 ### 方式一：源码运行
